@@ -2,4 +2,4 @@
 
 Magic Square Creation is updated with new algorithm.
 PLease test them and develope for more advanced technique.
-Them let explore for uses of Magic Square in Health and Industry Fields.
+Then let explore for uses of Magic Square in Health and Industry Fields.
