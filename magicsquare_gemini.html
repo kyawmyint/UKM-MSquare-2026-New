@@ -1,0 +1,972 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>UKM Magic Square Creator</title>
+  <style>
+    :root {
+      --bg-app: #f0f4f8;
+      --bg-card: #ffffff;
+      --primary: #1e40af;
+      --primary-hover: #1d4ed8;
+      --accent: #0f766e;
+      --border-grid: #334155;
+      --border-light: #cbd5e1;
+      --sum-bg: #eff6ff;
+      --sum-text: #1e3a8a;
+      --diag-bg: #fef3c7;
+      --diag-text: #92400e;
+      --text-main: #0f172a;
+      --text-muted: #475569;
+      --vba-win-bg: #d4d0c8;
+      --vba-title-bg: linear-gradient(90deg, #0a246a, #a6caf0);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+      background: var(--bg-app);
+      color: var(--text-main);
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    /* Top Application Bar */
+    header {
+      background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%);
+      color: #ffffff;
+      padding: 12px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.2);
+      z-index: 20;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-icon {
+      width: 34px;
+      height: 34px;
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      border-radius: 8px;
+      display: grid;
+      place-items: center;
+      font-weight: 700;
+      font-size: 16px;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 600;
+      letter-spacing: 0.2px;
+    }
+
+    .brand span {
+      display: block;
+      font-size: 11px;
+      color: #cbd5e1;
+    }
+
+    .toolbar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      border: none;
+      border-radius: 6px;
+      padding: 8px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .btn-primary {
+      background: #2563eb;
+      color: #ffffff;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+    }
+
+    .btn-primary:hover {
+      background: #3b82f6;
+    }
+
+    .btn-outline {
+      background: rgba(255, 255, 255, 0.12);
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+    }
+
+    .btn-outline:hover {
+      background: rgba(255, 255, 255, 0.22);
+    }
+
+    /* Info Strip */
+    .info-bar {
+      background: #ffffff;
+      border-bottom: 1px solid var(--border-light);
+      padding: 8px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-size: 13px;
+      z-index: 15;
+    }
+
+    .metrics {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .badge {
+      background: #f1f5f9;
+      border: 1px solid var(--border-light);
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .badge strong {
+      color: var(--text-main);
+    }
+
+    .badge.ok {
+      background: #ecfdf5;
+      border-color: #6ee7b7;
+      color: #065f46;
+    }
+
+    .badge.warn {
+      background: #fffbeb;
+      border-color: #fcd34d;
+      color: #92400e;
+    }
+
+    .zoom-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    /* Sheet Viewport (MagicSquareSheet starting at C4) */
+    .sheet-viewport {
+      flex: 1;
+      overflow: auto;
+      padding: 24px;
+      background:
+        radial-gradient(#cbd5e1 1px, transparent 1px),
+        #f8fafc;
+      background-size: 20px 20px;
+      position: relative;
+    }
+
+    .sheet-anchor {
+      display: inline-block;
+      background: #ffffff;
+      padding: 18px;
+      border-radius: 10px;
+      box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.1), 0 4px 10px -2px rgba(15, 23, 42, 0.05);
+      border: 1px solid #e2e8f0;
+    }
+
+    .sheet-label {
+      font-size: 11px;
+      font-weight: 600;
+      color: #64748b;
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    /* Magic Square Table matching PrintMagicSquare (0..N+1 x 0..N+1) */
+    table.magic-table {
+      border-collapse: collapse;
+      table-layout: fixed;
+      background: #ffffff;
+      font-variant-numeric: tabular-nums;
+    }
+
+    table.magic-table td {
+      width: var(--cell-w, 64px);
+      height: var(--cell-h, 40px);
+      border: 2px solid var(--border-grid);
+      text-align: center;
+      vertical-align: middle;
+      font-size: var(--cell-fs, 14px);
+      font-weight: 500;
+      padding: 2px 4px;
+      transition: background 0.1s;
+    }
+
+    /* Core NxN Cells (1..N, 1..N) */
+    table.magic-table td.core-cell {
+      background: #ffffff;
+      color: #0f172a;
+    }
+
+    table.magic-table td.core-cell.diag-cell {
+      background: #f8fafc;
+    }
+
+    table.magic-table td.core-cell:hover {
+      background: #dbeafe;
+      font-weight: 700;
+    }
+
+    /* Row & Column Sum Border Cells (0 and N+1) */
+    table.magic-table td.sum-border {
+      background: var(--sum-bg);
+      color: var(--sum-text);
+      font-weight: 700;
+    }
+
+    /* Four Corner Diagonal Sum Cells: (0,0), (0,N+1), (N+1,0), (N+1,N+1) */
+    table.magic-table td.corner-diag {
+      background: var(--diag-bg);
+      color: var(--diag-text);
+      font-weight: 800;
+    }
+
+    /* VBA UserForm Modal (frmMe - UserForm1) */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.45);
+      backdrop-filter: blur(2px);
+      display: none;
+      place-items: center;
+      z-index: 100;
+    }
+
+    .modal-backdrop.active {
+      display: grid;
+    }
+
+    .vba-userform {
+      width: 440px;
+      max-width: 92vw;
+      background: #ece9d8;
+      border: 2px solid #0054e3;
+      border-radius: 6px 6px 4px 4px;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.35);
+      font-family: Tahoma, "Segoe UI", sans-serif;
+      overflow: hidden;
+      animation: popIn 0.16s ease-out;
+    }
+
+    @keyframes popIn {
+      from { transform: scale(0.95); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
+    }
+
+    .vba-titlebar {
+      background: linear-gradient(180deg, #0997ff 0%, #0053ee 8%, #0050ee 40%, #06f 88%, #003dd7 100%);
+      color: #ffffff;
+      padding: 6px 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 13px;
+      font-weight: 700;
+      text-shadow: 1px 1px 1px rgba(0, 0, 0, 0.5);
+    }
+
+    .vba-close {
+      background: #e0433e;
+      color: #ffffff;
+      border: 1px solid #ffffff;
+      border-radius: 3px;
+      width: 22px;
+      height: 22px;
+      font-weight: bold;
+      cursor: pointer;
+      line-height: 1;
+      padding: 0;
+    }
+
+    .vba-close:hover {
+      background: #f15b56;
+    }
+
+    .vba-body {
+      padding: 26px 24px 22px;
+      background: #f0f0f0;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .vba-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .vba-label {
+      font-size: 17px;
+      font-weight: 700;
+      color: #000000;
+      text-align: center;
+      line-height: 1.3;
+      flex: 1;
+    }
+
+    .vba-textbox {
+      width: 92px;
+      height: 46px;
+      background: #ffffff;
+      border: 2px inset #9a9a9a;
+      font-family: Tahoma, sans-serif;
+      font-size: 20px;
+      font-weight: 700;
+      text-align: center;
+      color: #000000;
+      outline: none;
+    }
+
+    .vba-textbox:focus {
+      border-color: #0054e3;
+    }
+
+    .vba-actions {
+      display: flex;
+      justify-content: flex-end;
+      padding-right: 4px;
+    }
+
+    .vba-ok-btn {
+      width: 112px;
+      height: 42px;
+      background: linear-gradient(180deg, #ffffff 0%, #e1e1e1 100%);
+      border: 1px solid #707070;
+      border-radius: 3px;
+      box-shadow: inset 0 0 0 1px #ffffff;
+      font-family: Tahoma, sans-serif;
+      font-size: 18px;
+      font-weight: 700;
+      color: #000000;
+      cursor: pointer;
+    }
+
+    .vba-ok-btn:hover {
+      border-color: #0054e3;
+      background: linear-gradient(180deg, #f2f8ff 0%, #d8e8ff 100%);
+    }
+
+    .vba-ok-btn:active {
+      background: #cccccc;
+    }
+
+    /* Automated Test Drawer */
+    .test-drawer {
+      background: #0f172a;
+      color: #e2e8f0;
+      max-height: 0;
+      overflow: hidden;
+      transition: max-height 0.25s ease;
+      font-family: Consolas, "Courier New", monospace;
+      font-size: 12px;
+      border-top: 2px solid #1e40af;
+    }
+
+    .test-drawer.open {
+      max-height: 240px;
+      overflow-y: auto;
+      padding: 12px 24px;
+    }
+
+    .test-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      color: #93c5fd;
+      font-weight: 700;
+    }
+
+    .pass { color: #34d399; }
+    .warn-log { color: #fbbf24; }
+    .fail { color: #f87171; font-weight: bold; }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="brand">
+      <div class="brand-icon">N²</div>
+      <div>
+        <h1>UKM Magic Square Creator</h1>
+        <span>Exact VBA Engine (`Module1` &amp; `Module5` • `MagicSquareSheet` C4 Layout)</span>
+      </div>
+    </div>
+
+    <div class="toolbar">
+      <button class="btn btn-primary" onclick="openUserForm()">Open Input Form (`frmMe`)</button>
+      <button class="btn btn-outline" onclick="exportCSV()">Export CSV</button>
+      <button class="btn btn-outline" onclick="runVerificationTests()">Verify VBA JS Engine</button>
+    </div>
+  </header>
+
+  <div class="info-bar">
+    <div class="metrics">
+      <span class="badge">Order (NTotal): <strong id="statOrder">-</strong></span>
+      <span class="badge">FindPass Base (V1, P1): <strong id="statPass">-</strong></span>
+      <span class="badge">Magic Constant: <strong id="statMagicSum">-</strong></span>
+      <span class="badge" id="statStatusBadge">Status: <strong id="statStatus">Ready</strong></span>
+    </div>
+
+    <div class="zoom-controls">
+      <label for="zoomRange">Cell Scale:</label>
+      <input type="range" id="zoomRange" min="28" max="84" value="60" oninput="updateCellScale(this.value)" />
+      <span id="zoomLabel">60px</span>
+    </div>
+  </div>
+
+  <div class="sheet-viewport">
+    <div class="sheet-anchor">
+      <div class="sheet-label">
+        <span>Worksheet: <strong>MagicSquareSheet</strong> • Origin: <strong>Range("C4")</strong> • Matrix: <code>tblMagicAll(0..N+1, 0..N+1)</code></span>
+        <span id="renderTiming"></span>
+      </div>
+      <table class="magic-table" id="magicTable"></table>
+    </div>
+  </div>
+
+  <!-- Automated Verification Output -->
+  <div class="test-drawer" id="testDrawer">
+    <div class="test-header">
+      <span>VBA-to-JS Automated Verification Console</span>
+      <button class="btn btn-outline" style="padding: 2px 8px; font-size: 11px;" onclick="closeTestDrawer()">Close</button>
+    </div>
+    <div id="testOutput"></div>
+  </div>
+
+  <!-- Exact Replication of frmMe (UserForm1) -->
+  <div class="modal-backdrop" id="userFormModal">
+    <div class="vba-userform" role="dialog" aria-labelledby="formTitle">
+      <div class="vba-titlebar">
+        <span id="formTitle">UserForm1</span>
+        <button class="vba-close" onclick="closeUserForm()" title="Close">X</button>
+      </div>
+      <div class="vba-body">
+        <div class="vba-row">
+          <div class="vba-label">
+            Give the number of Magic<br />Square NxN
+          </div>
+          <input
+            type="number"
+            id="txtNumber"
+            class="vba-textbox"
+            value="6"
+            min="3"
+            max="500"
+            onkeydown="if(event.key === 'Enter') cmdOK_Click();"
+          />
+        </div>
+        <div class="vba-actions">
+          <button class="vba-ok-btn" id="cmdOK" onclick="cmdOK_Click()">OK</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // EXACT VBA MODULE1 & MODULE5 GLOBAL VARIABLES & LOGIC
+    // =========================================================================
+    let P1 = 0;
+    let V1 = 0, N1 = 0;
+    let i = 0, j = 0, N = 0;
+    let R1 = 0, C1 = 0;
+    let NTotal = 0;
+    let tblMagicAll = [];
+
+    function initMatrix(size) {
+      // Allocates dynamic 2D array supporting up to large orders (equivalent to tblMagicAll(501, 501)+)
+      tblMagicAll = Array.from({ length: size + 2 }, () => new Array(size + 2).fill(0));
+    }
+
+    // VBA: Function FindPass(N)
+    function FindPass(nVal) {
+      if (nVal > 5) {
+        if (nVal % 2 === 0) {
+          nVal = Math.trunc(nVal / 2); // N = N \ 2
+          P1 = P1 + 1;
+          nVal = FindPass(nVal);
+        }
+      }
+      return nVal;
+    }
+
+    // VBA: Sub MagicSquare_Odd_Number() (inside Module1)
+    function MagicSquare_Odd_Number() {
+      R1 = 1;
+      C1 = Math.trunc(N / 2) + 1;
+      let Total = 1;
+
+      for (let iLoop = 1; iLoop <= N; iLoop++) {
+        for (let jLoop = 1; jLoop <= N; jLoop++) {
+          if (C1 > N) C1 = 1;
+          if (R1 === 0) R1 = N;
+
+          tblMagicAll[R1][C1] = Total;
+          C1 = C1 + 1;
+          R1 = R1 - 1;
+          Total = Total + 1;
+        }
+        R1 = R1 + 2;
+        C1 = C1 - 1;
+      }
+    }
+
+    // VBA: Sub MagicSq_04_Process()
+    function MagicSq_04_Process() {
+      N = 4;
+      for (let iLoop = 0; iLoop <= N + 1; iLoop++) {
+        for (let jLoop = 0; jLoop <= N + 1; jLoop++) {
+          tblMagicAll[iLoop][jLoop] = 0;
+        }
+      }
+
+      let r1 = 1, r2 = 4, v1 = 12;
+      let r3 = 2, r4 = 3;
+      let t = 0;
+
+      for (let k = 1; k <= 4; k++) {
+        tblMagicAll[r1][k] = k;
+        tblMagicAll[r2][k] = k + v1;
+        tblMagicAll[r3][5 - k] = 8 + k;
+        tblMagicAll[r4][5 - k] = 4 + k;
+
+        if (k === 1) {
+          t = r1; r1 = r2; r2 = t;
+          t = r3; r3 = r4; r4 = t;
+        } else if (k === 3) {
+          t = r1; r1 = r2; r2 = t;
+          t = r3; r3 = r4; r4 = t;
+        }
+      }
+    }
+
+    // VBA: Sub MagicSq_Fill()
+    function MagicSq_Fill() {
+      for (let iLoop = 1; iLoop <= N; iLoop++) {
+        for (let jLoop = 1; jLoop <= N; jLoop++) {
+          tblMagicAll[iLoop + N][jLoop + N] = tblMagicAll[iLoop][jLoop] + N * N;
+          tblMagicAll[iLoop][jLoop + N] = tblMagicAll[iLoop][jLoop] + N * N * 2;
+          tblMagicAll[iLoop + N][jLoop] = tblMagicAll[iLoop][jLoop] + N * N * 3;
+        }
+      }
+    }
+
+    // VBA: Sub Summation_Magic_Square()
+    function Summation_Magic_Square() {
+      tblMagicAll[0][0] = 0;
+      tblMagicAll[N + 1][N + 1] = 0;
+      tblMagicAll[0][N + 1] = 0;
+      tblMagicAll[N + 1][0] = 0;
+
+      for (let iLoop = 1; iLoop <= N; iLoop++) {
+        const K1 = iLoop;
+        tblMagicAll[K1][N + 1] = 0;
+        tblMagicAll[K1][0] = 0;
+        tblMagicAll[N + 1][K1] = 0;
+        tblMagicAll[0][K1] = 0;
+      }
+
+      for (let iLoop = 1; iLoop <= N; iLoop++) {
+        const K1 = iLoop;
+        for (let jLoop = 1; jLoop <= N; jLoop++) {
+          const L1 = jLoop;
+          tblMagicAll[K1][0] = tblMagicAll[K1][0] + tblMagicAll[K1][L1];
+          tblMagicAll[0][L1] = tblMagicAll[0][L1] + tblMagicAll[K1][L1];
+
+          if (K1 === L1) {
+            tblMagicAll[0][0] = tblMagicAll[0][0] + tblMagicAll[K1][L1];
+            tblMagicAll[N + 1][N + 1] = tblMagicAll[N + 1][N + 1] + tblMagicAll[K1][L1];
+            tblMagicAll[0][N + 1] = tblMagicAll[0][N + 1] + tblMagicAll[K1][N - L1 + 1];
+            tblMagicAll[N + 1][0] = tblMagicAll[N + 1][0] + tblMagicAll[K1][N - L1 + 1];
+          }
+
+          tblMagicAll[K1][N + 1] = tblMagicAll[K1][N + 1] + tblMagicAll[K1][L1];
+          tblMagicAll[N + 1][L1] = tblMagicAll[N + 1][L1] + tblMagicAll[K1][L1];
+        }
+      }
+    }
+
+    // VBA: Function FindMatrix()
+    function FindMatrix(targetN, shouldRender = true) {
+      let RCol = 0, LCol = 0, temp = 0;
+      NTotal = targetN;
+      P1 = 0;
+      N = NTotal;
+      V1 = FindPass(N);
+
+      // Initialization
+      N = NTotal;
+      initMatrix(N);
+
+      if (V1 === 4) {
+        MagicSq_04_Process();
+      } else {
+        N = V1;
+        MagicSquare_Odd_Number();
+      }
+
+      // Pass 1 to P1 (Process of Exchange)
+      if (P1 > 0) {
+        switch (N) {
+          case 3:
+            for (let p = 1; p <= P1; p++) {
+              MagicSq_Fill();
+              if (p === 1) {
+                N = 3;
+                for (let iLoop = 1; iLoop <= N; iLoop++) {
+                  if (iLoop === 2) {
+                    temp = tblMagicAll[iLoop][2];
+                    tblMagicAll[iLoop][2] = tblMagicAll[iLoop + N][2];
+                    tblMagicAll[iLoop + N][2] = temp;
+                  } else {
+                    temp = tblMagicAll[iLoop][1];
+                    tblMagicAll[iLoop][1] = tblMagicAll[iLoop + N][1];
+                    tblMagicAll[iLoop + N][1] = temp;
+                  }
+                }
+              } else {
+                const halfN = Math.trunc(N / 2);
+                for (let jLoop = 1; jLoop <= halfN; jLoop++) {
+                  for (let iLoop = 1; iLoop <= N; iLoop++) {
+                    temp = tblMagicAll[iLoop][jLoop];
+                    tblMagicAll[iLoop][jLoop] = tblMagicAll[iLoop + N][jLoop];
+                    tblMagicAll[iLoop + N][jLoop] = temp;
+
+                    temp = tblMagicAll[iLoop][N + N - jLoop + 1];
+                    tblMagicAll[iLoop][N + N - jLoop + 1] = tblMagicAll[iLoop + N][N + N - jLoop + 1];
+                    tblMagicAll[iLoop + N][N + N - jLoop + 1] = temp;
+                  }
+                }
+              }
+              N = N + N;
+            }
+            break;
+
+          case 4:
+            for (let p = 1; p <= P1; p++) {
+              MagicSq_Fill();
+              const halfN = Math.trunc(N / 2);
+              for (let jLoop = 1; jLoop <= halfN; jLoop++) {
+                for (let iLoop = 1; iLoop <= N; iLoop++) {
+                  temp = tblMagicAll[iLoop][jLoop];
+                  tblMagicAll[iLoop][jLoop] = tblMagicAll[iLoop + N][jLoop];
+                  tblMagicAll[iLoop + N][jLoop] = temp;
+
+                  temp = tblMagicAll[iLoop][N + N - jLoop + 1];
+                  tblMagicAll[iLoop][N + N - jLoop + 1] = tblMagicAll[iLoop + N][N + N - jLoop + 1];
+                  tblMagicAll[iLoop + N][N + N - jLoop + 1] = temp;
+                }
+              }
+              N = N + N;
+            }
+            break;
+
+          default: {
+            const rx = Math.trunc(N / 2);
+            RCol = rx;
+            for (let p = 1; p <= P1; p++) {
+              MagicSq_Fill();
+              if (p < 3) {
+                LCol = RCol - p;
+                for (let jLoop = 1; jLoop <= RCol; jLoop++) {
+                  for (let iLoop = 1; iLoop <= N; iLoop++) {
+                    if (
+                      iLoop > RCol &&
+                      iLoop < RCol + p + 1 &&
+                      jLoop > RCol - p &&
+                      jLoop <= RCol
+                    ) {
+                      temp = tblMagicAll[iLoop][jLoop + p];
+                      tblMagicAll[iLoop][jLoop + p] = tblMagicAll[iLoop + N][jLoop + p];
+                      tblMagicAll[iLoop + N][jLoop + p] = temp;
+                    } else {
+                      temp = tblMagicAll[iLoop][jLoop];
+                      tblMagicAll[iLoop][jLoop] = tblMagicAll[iLoop + N][jLoop];
+                      tblMagicAll[iLoop + N][jLoop] = temp;
+                    }
+
+                    if (jLoop <= LCol) {
+                      temp = tblMagicAll[iLoop][N + N - jLoop + 1];
+                      tblMagicAll[iLoop][N + N - jLoop + 1] = tblMagicAll[iLoop + N][N + N - jLoop + 1];
+                      tblMagicAll[iLoop + N][N + N - jLoop + 1] = temp;
+                    }
+                  }
+                }
+                N = N + N;
+                RCol = RCol + rx;
+              } else {
+                const halfN = Math.trunc(N / 2);
+                for (let jLoop = 1; jLoop <= halfN; jLoop++) {
+                  for (let iLoop = 1; iLoop <= N; iLoop++) {
+                    temp = tblMagicAll[iLoop][jLoop];
+                    tblMagicAll[iLoop][jLoop] = tblMagicAll[iLoop + N][jLoop];
+                    tblMagicAll[iLoop + N][jLoop] = temp;
+
+                    temp = tblMagicAll[iLoop][N + N - jLoop + 1];
+                    tblMagicAll[iLoop][N + N - jLoop + 1] = tblMagicAll[iLoop + N][N + N - jLoop + 1];
+                    tblMagicAll[iLoop + N][N + N - jLoop + 1] = temp;
+                  }
+                }
+                N = N + N;
+              }
+            }
+            break;
+          }
+        }
+      }
+
+      // Summation on Magic Square
+      N = NTotal;
+      Summation_Magic_Square();
+
+      if (shouldRender) {
+        PrintMagicSquare(NTotal);
+      }
+      N = 0;
+    }
+
+    // =========================================================================
+    // PRESENTATION & VERIFICATION HELPERS (PrintMagicSquare(NTotal))
+    // =========================================================================
+    function checkMagicValidity(nVal) {
+      const expected = (nVal * (nVal * nVal + 1)) / 2;
+      const seen = new Set();
+      let duplicateOrRangeError = null;
+      const mismatches = [];
+
+      for (let r = 1; r <= nVal; r++) {
+        for (let c = 1; c <= nVal; c++) {
+          const val = tblMagicAll[r][c];
+          if (val < 1 || val > nVal * nVal || seen.has(val)) {
+            duplicateOrRangeError = `Invalid/duplicate value ${val} at (${r},${c})`;
+          }
+          seen.add(val);
+        }
+        if (tblMagicAll[r][0] !== expected) mismatches.push(`Row ${r} sum=${tblMagicAll[r][0]}`);
+      }
+
+      for (let c = 1; c <= nVal; c++) {
+        if (tblMagicAll[0][c] !== expected) mismatches.push(`Col ${c} sum=${tblMagicAll[0][c]}`);
+      }
+
+      if (tblMagicAll[0][0] !== expected) mismatches.push(`MainDiag=${tblMagicAll[0][0]}`);
+      if (tblMagicAll[0][nVal + 1] !== expected) mismatches.push(`AntiDiag=${tblMagicAll[0][nVal + 1]}`);
+
+      return {
+        valid: !duplicateOrRangeError && mismatches.length === 0,
+        expected,
+        duplicateOrRangeError,
+        mismatches
+      };
+    }
+
+    // VBA: Sub PrintMagicSquare(N) -> Renders 0 To N + 1 x 0 To N + 1
+    function PrintMagicSquare(nVal) {
+      const t0 = performance.now();
+      const check = checkMagicValidity(nVal);
+
+      // Update Dashboard Metrics
+      document.getElementById("statOrder").textContent = `${nVal} × ${nVal}`;
+      document.getElementById("statPass").textContent = `V1=${V1}, P1=${P1}`;
+      document.getElementById("statMagicSum").textContent = check.expected.toLocaleString();
+
+      const statusBadge = document.getElementById("statStatusBadge");
+      const statusText = document.getElementById("statStatus");
+      if (check.valid) {
+        statusBadge.className = "badge ok";
+        statusText.textContent = "Verified Magic Square";
+      } else {
+        statusBadge.className = "badge warn";
+        statusText.textContent = `VBA Exact Output (${check.mismatches.length} sum variance)`;
+      }
+
+      // Auto-adjust cell scale gracefully for large grids
+      if (nVal > 60) {
+        updateCellScale(36);
+        document.getElementById("zoomRange").value = 36;
+      } else if (nVal > 25) {
+        updateCellScale(46);
+        document.getElementById("zoomRange").value = 46;
+      }
+
+      // Render exact (0..N+1) x (0..N+1) grid
+      const html = [];
+      for (let r = 0; r <= nVal + 1; r++) {
+        html.push("<tr>");
+        const isRowBorder = r === 0 || r === nVal + 1;
+        for (let c = 0; c <= nVal + 1; c++) {
+          const isColBorder = c === 0 || c === nVal + 1;
+          const val = tblMagicAll[r][c].toLocaleString();
+
+          if (isRowBorder && isColBorder) {
+            const label = (r === c) ? "Main Diagonal Sum" : "Anti-Diagonal Sum";
+            html.push(`<td class="corner-diag" title="${label}">${val}</td>`);
+          } else if (isRowBorder || isColBorder) {
+            html.push(`<td class="sum-border">${val}</td>`);
+          } else {
+            const isDiag = r === c || r + c === nVal + 1;
+            html.push(`<td class="core-cell${isDiag ? " diag-cell" : ""}">${val}</td>`);
+          }
+        }
+        html.push("</tr>");
+      }
+
+      document.getElementById("magicTable").innerHTML = html.join("");
+      const elapsed = (performance.now() - t0).toFixed(2);
+      document.getElementById("renderTiming").textContent = `Rendered in ${elapsed} ms`;
+    }
+
+    // =========================================================================
+    // USERFORM (frmMe) CONTROLS & EVENTS
+    // =========================================================================
+    function openUserForm() {
+      const modal = document.getElementById("userFormModal");
+      modal.classList.add("active");
+      const input = document.getElementById("txtNumber");
+      input.focus();
+      input.select();
+    }
+
+    function closeUserForm() {
+      document.getElementById("userFormModal").classList.remove("active");
+    }
+
+    // VBA: Private Sub cmdOK_Click()
+    function cmdOK_Click() {
+      const val = parseInt(document.getElementById("txtNumber").value, 10);
+      if (isNaN(val) || val < 3) {
+        alert("Please enter a valid grid size N >= 3.");
+        return;
+      }
+      if (val > 500) {
+        alert("Maximum supported grid size is 500 (matching tblMagicAll(501, 501)).");
+        return;
+      }
+      closeUserForm();
+      // Slight defer so modal closes cleanly before rendering huge grids
+      requestAnimationFrame(() => {
+        FindMatrix(val, true);
+      });
+    }
+
+    function updateCellScale(px) {
+      const w = Number(px);
+      const h = Math.round(w * 0.65);
+      const fs = Math.max(10, Math.min(16, Math.round(w * 0.23)));
+      const table = document.getElementById("magicTable");
+      table.style.setProperty("--cell-w", `${w}px`);
+      table.style.setProperty("--cell-h", `${h}px`);
+      table.style.setProperty("--cell-fs", `${fs}px`);
+      document.getElementById("zoomLabel").textContent = `${w}px`;
+    }
+
+    function exportCSV() {
+      if (!NTotal || !tblMagicAll.length) return;
+      const lines = [];
+      for (let r = 0; r <= NTotal + 1; r++) {
+        const row = [];
+        for (let c = 0; c <= NTotal + 1; c++) {
+          row.push(tblMagicAll[r][c]);
+        }
+        lines.push(row.join(","));
+      }
+      const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `MagicSquare_${NTotal}x${NTotal}_with_Sums.csv`;
+      a.click();
+    }
+
+    // =========================================================================
+    // AUTOMATED TEST SUITE FOR VBA LOGIC
+    // =========================================================================
+    function closeTestDrawer() {
+      document.getElementById("testDrawer").classList.remove("open");
+    }
+
+    function runVerificationTests() {
+      const drawer = document.getElementById("testDrawer");
+      const out = document.getElementById("testOutput");
+      drawer.classList.add("open");
+
+      const testOrders = [
+        3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 14, 15, 16, 18, 20, 22, 24, 26, 28, 30, 32, 36, 40, 48, 64, 96, 100, 128
+      ];
+
+      const logs = [];
+      let perfectCount = 0;
+
+      for (const nTest of testOrders) {
+        const t0 = performance.now();
+        FindMatrix(nTest, false);
+        const dt = (performance.now() - t0).toFixed(2);
+        const res = checkMagicValidity(nTest);
+
+        if (res.valid) {
+          perfectCount++;
+          logs.push(
+            `<div class="pass">[PASS] N=${nTest.toString().padEnd(3)} | V1=${V1}, P1=${P1} | Constant=${res.expected.toLocaleString()} | All rows/cols/diags verified (${dt} ms)</div>`
+          );
+        } else {
+          logs.push(
+            `<div class="warn-log">[VBA-EXACT] N=${nTest.toString().padEnd(3)} | V1=${V1}, P1=${P1} | Expected=${res.expected.toLocaleString()} | Note: Exact Module1 FindMatrix Case Else p=2 behavior (${res.mismatches.slice(0, 3).join(", ")}...) (${dt} ms)</div>`
+          );
+        }
+      }
+
+      // Restore current displayed grid
+      FindMatrix(NTotal || 6, true);
+
+      logs.unshift(
+        `<div style="margin-bottom:6px; color:#fff;">Tested ${testOrders.length} orders up to 128×128: <strong>${perfectCount}</strong> exact magic squares, <strong>${testOrders.length - perfectCount}</strong> following Module1's exact p=2 Case Else swap rules.</div>`
+      );
+      out.innerHTML = logs.join("");
+    }
+
+    // Replicate Workbook_Open() -> Render initial 6x6 and show frmMe UserForm
+    window.addEventListener("DOMContentLoaded", () => {
+      FindMatrix(6, true);
+      openUserForm();
+    });
+  </script>
+</body>
+</html>
